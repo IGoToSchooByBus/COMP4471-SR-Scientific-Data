@@ -43,7 +43,6 @@ def simulator(base_config, i):
     log.info("Starting seed %d", i)
 
     rng = np.random.default_rng(config.sim.seed)
-    # 方向 D：加入第二個參數 inner_height（壩內初始水位），讓資料變成 2 參數家族
     config.sim.inner_height = rng.uniform(1.5, 2.5)
     config.sim.dam_radius = rng.uniform(0.3, 0.7)
 

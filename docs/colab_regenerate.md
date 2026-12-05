@@ -1,12 +1,12 @@
-# Colab 資料重新生成（重置版）
+# Colab Data Regeneration (reset version)
 
-目標：生成 **1000 樣本、3 通道（h/u/v）、每 5 步存 21 幀** 的資料。
+Goal: generate data with **1000 samples, 3 channels (h/u/v), 21 frames saved every 5 steps**.
 
-> ⚠️ **Cell 1 只能跑一次**（它有 `rm -rf`，重跑會造成巢狀 clone）。之後要改東西直接改檔案，不要再 clone。
+> ⚠️ **Cell 1 must be run only once** (it has `rm -rf`; rerunning it creates nested clones). Afterward, edit files directly instead of cloning again.
 
 ---
 
-## Cell 1：重置 + 安裝（只跑一次）
+## Cell 1: Reset + Install (run only once)
 
 ```python
 %cd /content
@@ -17,10 +17,10 @@
 !pip install -q clawpack hydra-core python-dotenv h5py numpy scipy matplotlib
 import os
 os.environ["PYTHONPATH"] = "/content/PDEBench" + os.pathsep + os.environ.get("PYTHONPATH", "")
-print("重置 + 安裝 + PYTHONPATH ✅")
+print("Reset + install + PYTHONPATH ✅")
 ```
 
-## Cell 2：套所有修改（含 3 通道，強制整個方法替換）
+## Cell 2: Apply All Modifications (including 3 channels, force-replace the whole method)
 
 ```python
 from pathlib import Path
@@ -46,7 +46,7 @@ new_method = '''    def save_state_to_disk(self, data_f, seed_str) -> None:
 
 s = re.sub(r'    def save_state_to_disk\(self, data_f, seed_str\) -> None:.*?(?=\n    def )',
            new_method, s, flags=re.DOTALL)
-assert "np.concatenate([H, U, V]" in s, "save_state_to_disk 沒替換成功"
+assert "np.concatenate([H, U, V]" in s, "save_state_to_disk replacement failed"
 s = s.replace("        h_in = 2.0", "        h_in = self.inner_height")
 p.write_text(s)
 
@@ -64,26 +64,26 @@ s = s.replace("scenario.run(T=config.sim.T_end, tsteps=config.sim.n_time_steps, 
 s = re.sub(r"num_samples_final = \d+", "num_samples_final = 1000", s)
 p.write_text(s)
 
-# 驗證（4 個都要對）
+# Verification (all 4 must pass)
 sim = Path("pdebench/data_gen/src/sim_radial_dam_break.py").read_text()
 gen = Path("pdebench/data_gen/gen_radial_dam_break.py").read_text()
-print("3 通道:", "np.concatenate([H, U, V]" in sim)
-print("inner_height 用參數:", "h_in = self.inner_height" in sim)
-print("output_path 已修:", 'str(output_path.with_suffix(".h5"))' in gen)
-print("plot=False 已移除:", "plot=False" not in gen)
+print("3 channels:", "np.concatenate([H, U, V]" in sim)
+print("inner_height uses parameter:", "h_in = self.inner_height" in sim)
+print("output_path fixed:", 'str(output_path.with_suffix(".h5"))' in gen)
+print("plot=False removed:", "plot=False" not in gen)
 print("num_samples:", re.search(r"num_samples_final = (\d+)", gen).group(1))
 ```
 
-**全部印 `True`（num_samples 印 1000）後**才跑下一步。
+Run the next step **only after all print `True` (num_samples prints 1000)**.
 
-## Cell 3：生成（~2 小時）
+## Cell 3: Generation (~2 hours)
 
 ```python
 !find /content/PDEBench -name "*.h5" -delete
 !python pdebench/data_gen/gen_radial_dam_break.py
 ```
 
-## Cell 3.5：驗證通道 = 3（關鍵！）
+## Cell 3.5: Verify channels = 3 (critical!)
 
 ```python
 import h5py, glob
@@ -91,13 +91,13 @@ for f in glob.glob('/content/PDEBench/**/*.h5', recursive=True):
     with h5py.File(f, 'r') as h:
         ks = sorted(h.keys())
         shape = h[ks[0]]['data'].shape
-        print(f"樣本數: {len(ks)}, data 形狀: {shape}, 通道: {shape[-1]}")
-        print("✅ 通道 = 3" if shape[-1] == 3 else f"❌ 通道 = {shape[-1]}（應為 3，回去檢查 Cell 2）")
+        print(f"num samples: {len(ks)}, data shape: {shape}, channels: {shape[-1]}")
+        print("✅ channels = 3" if shape[-1] == 3 else f"❌ channels = {shape[-1]} (should be 3, go back and check Cell 2)")
 ```
 
-**確認 ✅ 才存 Drive。**
+**Only save to Drive after confirming ✅.**
 
-## Cell 4：存 Google Drive
+## Cell 4: Save to Google Drive
 
 ```python
 from google.colab import drive
@@ -105,15 +105,15 @@ import shutil, glob
 drive.mount('/content/drive')
 for f in glob.glob('/content/PDEBench/**/*.h5', recursive=True):
     shutil.copy(f, '/content/drive/MyDrive/')
-    print("已存:", f)
+    print("saved:", f)
 ```
 
 ---
 
-## 回 Windows 驗證
+## Verify Back on Windows
 
 ```bash
-python -c "import h5py; f=h5py.File('data/<檔名>.h5','r'); ks=sorted(f.keys()); g=f[ks[0]]; print('樣本數:', len(ks)); print('data 形狀:', g['data'].shape)"
+python -c "import h5py; f=h5py.File('data/<filename>.h5','r'); ks=sorted(f.keys()); g=f[ks[0]]; print('num samples:', len(ks)); print('data shape:', g['data'].shape)"
 ```
 
-預期：`樣本數: 1000`、`data 形狀: (21, 128, 128, 3)`。
+Expected: `num samples: 1000`, `data shape: (21, 128, 128, 3)`.

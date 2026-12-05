@@ -90,7 +90,6 @@ class Basic2DScenario(ABC):
         T = np.asarray(self.save_state["t"])
         X = np.asarray(self.save_state["x"])
         Y = np.asarray(self.save_state["y"])
-        # 方向 D：多通道，同時存 h / u / v（水位 + 兩個方向的流速）
         H = np.expand_dims(np.asarray(self.save_state["h"]), -1)
         U = np.expand_dims(np.asarray(self.save_state["u"]), -1)
         V = np.expand_dims(np.asarray(self.save_state["v"]), -1)

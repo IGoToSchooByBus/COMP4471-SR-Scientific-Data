@@ -1,13 +1,10 @@
-# 大資料（改用 Google Drive 分享，不上 GitHub）
 /pdebench/data/
 
-# 訓練結果與 checkpoint（可重新產生）
 pdebench/outputs*/
 pdebench/ab_*/
 pdebench/drive-download*/
 *.pt
 
-# 舊腳本（被 train_unet_v2.py 取代）
 pdebench/train_unet.py
 pdebench/bicubic_baseline_revised.py
 pdebench/run_bicubic_baseline.py
@@ -19,7 +16,7 @@ __pycache__/
 *.pyc
 .ipynb_checkpoints/
 
-# 系統
+# System files
 .DS_Store
 Thumbs.db
 

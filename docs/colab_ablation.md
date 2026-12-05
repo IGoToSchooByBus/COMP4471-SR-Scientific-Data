@@ -1,10 +1,10 @@
-# Colab 消融實驗（一個實驗一個 cell）
+# Colab Ablation Experiments (one experiment per cell)
 
-斷線復原：重跑 Cell 1，再從中斷的下一格繼續（已完成結果在 Drive）。
+Disconnection recovery: rerun Cell 1, then continue from the cell after the interrupted one (completed results are on Drive).
 
 ---
 
-## Cell 1：設定
+## Cell 1: Setup
 
 ```python
 from google.colab import drive
@@ -14,7 +14,7 @@ drive.mount('/content/drive')
 !pip install -q h5py scikit-image tqdm
 ```
 
-## Cell 2：噪聲 0.05
+## Cell 2: Noise 0.05
 
 ```python
 !python -u train_unet_v2.py --data_path /content/data.h5 --model srcnn --batch_size 128 --epochs 60 --patience 10 --noise_std 0.05 --downsample pointwise --factor 4 --loss l1 --grad_loss_weight 0.5 --t_start 0 --t_end 20 --t_step 1 --out_dir /content/drive/MyDrive/ab_noise005_srcnn
@@ -26,7 +26,7 @@ drive.mount('/content/drive')
 !python -u train_unet_v2.py --data_path /content/data.h5 --model unet2d --base 64 --batch_size 64 --epochs 60 --patience 10 --noise_std 0.05 --downsample pointwise --factor 4 --loss l1 --grad_loss_weight 0.5 --t_start 0 --t_end 20 --t_step 1 --out_dir /content/drive/MyDrive/ab_noise005_unet2d_w
 ```
 
-## Cell 3：噪聲 0.1
+## Cell 3: Noise 0.1
 
 ```python
 !python -u train_unet_v2.py --data_path /content/data.h5 --model srcnn --batch_size 128 --epochs 60 --patience 10 --noise_std 0.1 --downsample pointwise --factor 4 --loss l1 --grad_loss_weight 0.5 --t_start 0 --t_end 20 --t_step 1 --out_dir /content/drive/MyDrive/ab_noise010_srcnn
@@ -38,7 +38,7 @@ drive.mount('/content/drive')
 !python -u train_unet_v2.py --data_path /content/data.h5 --model unet2d --base 64 --batch_size 64 --epochs 60 --patience 10 --noise_std 0.1 --downsample pointwise --factor 4 --loss l1 --grad_loss_weight 0.5 --t_start 0 --t_end 20 --t_step 1 --out_dir /content/drive/MyDrive/ab_noise010_unet2d_w
 ```
 
-## Cell 4：噪聲 0.2
+## Cell 4: Noise 0.2
 
 ```python
 !python -u train_unet_v2.py --data_path /content/data.h5 --model srcnn --batch_size 128 --epochs 60 --patience 10 --noise_std 0.2 --downsample pointwise --factor 4 --loss l1 --grad_loss_weight 0.5 --t_start 0 --t_end 20 --t_step 1 --out_dir /content/drive/MyDrive/ab_noise020_srcnn
@@ -50,7 +50,7 @@ drive.mount('/content/drive')
 !python -u train_unet_v2.py --data_path /content/data.h5 --model unet2d --base 64 --batch_size 64 --epochs 60 --patience 10 --noise_std 0.2 --downsample pointwise --factor 4 --loss l1 --grad_loss_weight 0.5 --t_start 0 --t_end 20 --t_step 1 --out_dir /content/drive/MyDrive/ab_noise020_unet2d_w
 ```
 
-## Cell 5：參數外推（極端，無噪聲）
+## Cell 5: Parameter Extrapolation (extreme, no noise)
 
 ```python
 !python -u train_unet_v2.py --data_path /content/data.h5 --model srcnn --batch_size 128 --epochs 60 --patience 10 --split_mode extrapolate --train_radius_max 0.40 --test_radius_min 0.60 --downsample pointwise --factor 4 --loss l1 --grad_loss_weight 0.5 --t_start 0 --t_end 20 --t_step 1 --out_dir /content/drive/MyDrive/ab_extrap_srcnn
@@ -62,7 +62,7 @@ drive.mount('/content/drive')
 !python -u train_unet_v2.py --data_path /content/data.h5 --model unet2d --base 64 --batch_size 64 --epochs 60 --patience 10 --split_mode extrapolate --train_radius_max 0.40 --test_radius_min 0.60 --downsample pointwise --factor 4 --loss l1 --grad_loss_weight 0.5 --t_start 0 --t_end 20 --t_step 1 --out_dir /content/drive/MyDrive/ab_extrap_unet2d_w
 ```
 
-## Cell 6：時間外推 head（前 25% 推後 75%，無噪聲）
+## Cell 6: Temporal Extrapolation head (first 25% → last 75%, no noise)
 
 ```python
 !python -u train_unet_v2.py --data_path /content/data.h5 --model srcnn --batch_size 128 --epochs 60 --patience 10 --temporal_split head --temporal_train_frac 0.25 --downsample pointwise --factor 4 --loss l1 --grad_loss_weight 0.5 --t_start 0 --t_end 20 --t_step 1 --out_dir /content/drive/MyDrive/ab_temphead_srcnn
@@ -74,7 +74,7 @@ drive.mount('/content/drive')
 !python -u train_unet_v2.py --data_path /content/data.h5 --model unet2d --base 64 --batch_size 64 --epochs 60 --patience 10 --temporal_split head --temporal_train_frac 0.25 --downsample pointwise --factor 4 --loss l1 --grad_loss_weight 0.5 --t_start 0 --t_end 20 --t_step 1 --out_dir /content/drive/MyDrive/ab_temphead_unet2d_w
 ```
 
-## Cell 7：時間外推 tail（後 25% 推前 75%，無噪聲）
+## Cell 7: Temporal Extrapolation tail (last 25% → first 75%, no noise)
 
 ```python
 !python -u train_unet_v2.py --data_path /content/data.h5 --model srcnn --batch_size 128 --epochs 60 --patience 10 --temporal_split tail --temporal_train_frac 0.25 --downsample pointwise --factor 4 --loss l1 --grad_loss_weight 0.5 --t_start 0 --t_end 20 --t_step 1 --out_dir /content/drive/MyDrive/ab_temptail_srcnn
@@ -86,7 +86,7 @@ drive.mount('/content/drive')
 !python -u train_unet_v2.py --data_path /content/data.h5 --model unet2d --base 64 --batch_size 64 --epochs 60 --patience 10 --temporal_split tail --temporal_train_frac 0.25 --downsample pointwise --factor 4 --loss l1 --grad_loss_weight 0.5 --t_start 0 --t_end 20 --t_step 1 --out_dir /content/drive/MyDrive/ab_temptail_unet2d_w
 ```
 
-## Cell 8：混合（噪聲 0.1 + 參數外推 + 時間外推）
+## Cell 8: Mixed (noise 0.1 + parameter extrapolation + temporal extrapolation)
 
 ```python
 !python -u train_unet_v2.py --data_path /content/data.h5 --model srcnn --batch_size 128 --epochs 60 --patience 10 --noise_std 0.1 --split_mode extrapolate --train_radius_max 0.40 --test_radius_min 0.60 --temporal_split head --temporal_train_frac 0.25 --downsample pointwise --factor 4 --loss l1 --grad_loss_weight 0.5 --t_start 0 --t_end 20 --t_step 1 --out_dir /content/drive/MyDrive/ab_mixed_srcnn
@@ -100,14 +100,14 @@ drive.mount('/content/drive')
 
 ---
 
-## 斷線復原
+## Disconnection Recovery
 
-1. 重跑 **Cell 1**（掛 Drive + 複製）。
-2. 從**中斷的下一格**繼續（已完成結果在 Drive，不用重跑）。
+1. Rerun **Cell 1** (mount Drive + copy).
+2. Continue from **the cell after the interrupted one** (completed results are on Drive; no need to rerun them).
 
-## 說明
+## Notes
 
-- batch：小模型（srcnn/miniunet）128，大模型（unet2d）64。
-- 參數外推缺口：train r≤0.40，test r≥0.60（r∈[0.4,0.6] 不用）。
-- 時間外推：0.25 訓練幀 / 0.75 測試幀。
-- 混合：三個因素疊加（噪聲 + 參數外推 + 時間外推）。
+- batch: small models (srcnn/miniunet) 128, large models (unet2d) 64.
+- Parameter extrapolation gap: train r≤0.40, test r≥0.60 (r∈[0.4,0.6] unused).
+- Temporal extrapolation: 0.25 training frames / 0.75 test frames.
+- Mixed: three factors combined (noise + parameter extrapolation + temporal extrapolation).

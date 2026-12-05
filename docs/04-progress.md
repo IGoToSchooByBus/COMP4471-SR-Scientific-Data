@@ -1,86 +1,86 @@
-# 04 · 目前進度
+# 04 · Current Progress
 
-## 最終資料與設定
+## Final Data and Setup
 
-`2D_rdb_NA_NA_.h5`：**1000 樣本、3 通道（h/u/v）、2 參數（dam_radius × inner_height）、21 幀**（每 5 步存一幀），1000 場全唯一。
+`2D_rdb_NA_NA_.h5`: **1000 samples, 3 channels (h/u/v), 2 parameters (dam_radius × inner_height), 21 frames** (one frame saved every 5 steps), all 1000 simulations unique.
 
-訓練設定：pointwise ×4（**中心對齊 `hr[f//2::f]`**，修掉 1.5px 位移 confound）、L1 + 梯度損失（λ=0.5）、AMP 混合精度、val 按模擬切（無洩漏）。
+Training setup: pointwise ×4 (**center-aligned `hr[f//2::f]`**, fixing the 1.5px shift confound), L1 + gradient loss (λ=0.5), AMP mixed precision, validation split by simulation (no leakage).
 
-## 模型對照（3 seeds，mean ± std，隨機切分）
+## Model Comparison (3 seeds, mean ± std, random split)
 
-| 模型 | PSNR（per-sample） | pooled_PSNR |
+| Model | PSNR (per-sample) | pooled_PSNR |
 |---|---|---|
 | SRCNN | 52.00 ± 0.19 | 52.58 ± 0.08 |
 | MiniUNet | 58.29 ± 0.23 | 54.99 ± 0.20 |
 | UNet2d | 57.75 ± 0.37 | 55.37 ± 0.29 |
 | UNet2d wide | 58.95 ± 1.37 | 55.38 ± 1.06 |
 
-**結論**：
-1. **三種 U-Net 變體統計上無法區分**（57.8~59.0，誤差棒重疊）——「MiniUNet 最佳」不成立。
-2. **SRCNN 明顯較弱**（52.0，差 ~6 dB，誤差棒不重疊）。
-3. **UNet2d wide 變異巨大**（±1.37，seed1=60.53 離群）——大模型對 seed 敏感（過擬合的另一證據）。
-4. per-sample 與 pooled 差 ~3 dB = t=0 幀的灌水（見失敗模式）。
+**Conclusions**:
+1. **The three U-Net variants are statistically indistinguishable** (57.8–59.0, error bars overlap) — "MiniUNet is best" does not hold.
+2. **SRCNN is clearly weaker** (52.0, ~6 dB lower, error bars do not overlap).
+3. **UNet2d wide has huge variance** (±1.37, seed1=60.53 is an outlier) — the large model is seed-sensitive (further evidence of overfitting).
+4. per-sample vs pooled differ by ~3 dB = inflation from the t=0 frame (see failure modes).
 
-## 噪聲消融（MiniUNet；σ=0.2 未跑）
+## Noise Ablation (MiniUNet; σ=0.2 not yet run)
 
-| 方法 | σ=0 | σ=0.05 | σ=0.1 |
+| Method | σ=0 | σ=0.05 | σ=0.1 |
 |---|---|---|---|
 | MiniUNet PSNR | 58.29 ± 0.23 | 45.67 | 41.28 |
 | MiniUNet pooled | 54.99 ± 0.20 | 49.97 | 46.07 |
 
-噪聲增大 → PSNR 穩定下降，無崩潰。
+As noise increases → PSNR decreases steadily, no collapse.
 
-## 參數外推（train r≤0.40 → test r≥0.60，最關鍵實驗）
+## Parameter Extrapolation (train r≤0.40 → test r≥0.60, the most critical experiment)
 
-| 方法 | MSE | PSNR | pooled |
+| Method | MSE | PSNR | pooled |
 |---|---|---|---|
-| 1-NN（查表 oracle） | 0.0086 | 26.15 | 30.74 |
-| inv_dist（反距離加權） | 0.0086 | 26.15 | 30.73 |
+| 1-NN (lookup-table oracle) | 0.0086 | 26.15 | 30.74 |
+| inv_dist (inverse-distance weighting) | 0.0086 | 26.15 | 30.73 |
 | global_lin_extrap | 0.0132 | 23.95 | 28.87 |
-| local_lin_extrap（band+ridge） | 0.0144 | 24.04 | 28.50 |
+| local_lin_extrap (band+ridge) | 0.0144 | 24.04 | 28.50 |
 | LR_1NN | 0.0072 | 26.97 | 31.51 |
-| **U-Net（MiniUNet）** | 9.48e-5 | 50.22 | **50.31** |
-| **Classical pipeline（物理）** | **8.97e-5** | — | **≈50.5** |
+| **U-Net (MiniUNet)** | 9.48e-5 | 50.22 | **50.31** |
+| **Classical pipeline (physics)** | **8.97e-5** | — | **≈50.5** |
 
-**決定性結論**：
-- U-Net 贏「查表」baseline 24 dB，但**和「參數反演 + Clawpack forward model」的 classical pipeline 打平**（pooled 50.5 vs 50.3，物理方法甚至略勝）。
-- 深度學習在此資料的外推上**沒有超越物理古典方法**——U-Net 靠 900 場訓練學到的，物理反演 + 方程一樣能做到（且零訓練）。
-- 線性外推（global/local）比 1-NN 還弱（線性模型外推 moving front 會 overshoot），不是強控制。
+**Decisive conclusions**:
+- U-Net beats the "lookup-table" baseline by 24 dB, but **ties with the classical pipeline of "parameter inversion + Clawpack forward model"** (pooled 50.5 vs 50.3; the physics method even comes out slightly ahead).
+- On extrapolation for this dataset, deep learning **does not outperform the classical physics method** — what U-Net learns from 900 training simulations, physics inversion + the equations can achieve just as well (with zero training).
+- Linear extrapolation (global/local) is even weaker than 1-NN (a linear model extrapolating a moving front overshoots); it is not a strong control.
 
-## 時間外推（MiniUNet）
+## Temporal Extrapolation (MiniUNet)
 
-| 方向 | PSNR | pooled |
+| Direction | PSNR | pooled |
 |---|---|---|
-| head（早→晚：前 5 幀推後 16 幀） | 44.49 | 45.33 |
-| tail（晚→早：後 5 幀推前 16 幀） | 47.65 | 45.76 |
+| head (early→late: first 5 frames → last 16 frames) | 44.49 | 45.33 |
+| tail (late→early: last 5 frames → first 16 frames) | 47.65 | 45.76 |
 
-**早→晚更難**：早期有獨特的「初始壩體」結構，晚期訓練沒看過、推不回去。
+**Early→late is harder**: the early phase has the unique "initial dam" structure, which late-phase training has never seen and cannot extrapolate back to.
 
-## 混合（噪聲 0.1 + 參數外推 + 時間外推）
+## Mixed (noise 0.1 + parameter extrapolation + temporal extrapolation)
 
-| 方法 | PSNR | pooled |
+| Method | PSNR | pooled |
 |---|---|---|
 | MiniUNet | 28.95 | 34.84 |
 
-三因素疊加 = 最難任務，但仍遠勝 bicubic（24.07）。
+Three factors combined = the hardest task, yet still far better than bicubic (24.07).
 
-## 失敗模式：t=0 破壞物理（量化）
+## Failure Mode: t=0 Violates Physics (Quantified)
 
-- MiniUNet 的 **t=0 幀獨佔 78% 的 MSE**（`MSE_by_time[0]` = 6.57e-4 vs 其餘 20 幀平均 1.3e-5）。
-- 原因：模型在初始條件（t=0）預測**非零 u/v**（圓盤邊界處），違反「u=v=0」的物理。
-- **classical pipeline 天生免疫**：它的物理保證初始 u/v=0——U-Net 最大的失敗模式，恰是物理方法零成本擁有的優勢。
-- 這正是 rubric 要求的 failure mode 討論：由「零變異數 NaN 跳過」一度隱藏，經 pooled MSE 修正後如實呈現。
+- MiniUNet's **t=0 frame alone accounts for 78% of the MSE** (`MSE_by_time[0]` = 6.57e-4 vs an average of 1.3e-5 over the other 20 frames).
+- Cause: at the initial condition (t=0) the model predicts **nonzero u/v** (at the disk boundary), violating the physics that "u=v=0".
+- **The classical pipeline is naturally immune**: its physics guarantees initial u/v=0 — U-Net's biggest failure mode is precisely an advantage the physics method has for free.
+- This is exactly the failure-mode discussion the rubric requires: once hidden by the "zero-variance NaN skip", it now shows up truthfully after the pooled-MSE correction.
 
-## 主要結論（最終）
+## Main Conclusions (Final)
 
-1. **模型容量**：三種 U-Net 相當（~58 dB）；SRCNN 弱；大模型變異大（過擬合敏感）。
-2. **外推**：U-Net >> 查表 baseline（+24 dB），但 **≈ 物理 classical pipeline（打平 ~50.5 dB）**。
-3. **時間**：早→晚更難（初始壩體結構獨特）。
-4. **失敗模式**：t=0 佔 78% MSE（破壞物理），物理方法免疫。
-5. **根本洞察**：此淺水波資料（2 參數、平滑）對深度學習過於簡單——**物理古典方法與深度學習打平；深度學習的價值需在更高複雜度的場（如湍流）才能彰顯**。
+1. **Model capacity**: the three U-Nets are comparable (~58 dB); SRCNN is weak; the large model has high variance (overfitting-sensitive).
+2. **Extrapolation**: U-Net >> lookup-table baseline (+24 dB), but **≈ physics classical pipeline (a tie at ~50.5 dB)**.
+3. **Temporal**: early→late is harder (the initial dam structure is unique).
+4. **Failure mode**: t=0 accounts for 78% of the MSE (violates physics), the physics method is immune.
+5. **Core insight**: this shallow-water dataset (2 parameters, smooth) is too simple for deep learning — **the classical physics method ties with deep learning; deep learning's value can only be demonstrated on fields of higher complexity (e.g., turbulence)**.
 
-## 下一步
+## Next Steps
 
-1. 畫「噪聲 vs PSNR」曲線、error map、模型對照長條圖（含誤差棒）。
-2. 彙整最終報告（本文件 + 01/02 的內容）。
-3. git commit + push（含本文件的最終版）。
+1. Plot the "noise vs PSNR" curve, error maps, and the model-comparison bar chart (with error bars).
+2. Assemble the final report (this document + the contents of 01/02).
+3. git commit + push (including the final version of this document).

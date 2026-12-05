@@ -1,6 +1,3 @@
-"""本地跑消融（7 實驗 × 4 模型 = 28 run，依序跑）。
-用法：python run_ablations_local.py
-AMP 預設開啟（本地 CUDA 會用 tensor cores，快 2~4 倍）。"""
 import subprocess
 import sys
 

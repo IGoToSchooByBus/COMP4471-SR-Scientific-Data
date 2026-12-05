@@ -1,4 +1,3 @@
-"""一次依序跑完 4 個模型對照實驗。用法：python run_experiments.py"""
 import subprocess
 import sys
 
